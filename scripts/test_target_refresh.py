@@ -23,3 +23,13 @@ class TargetRefreshBoundaryTests(unittest.TestCase):
                      'experiments/turboacc/sources.json']:
             with self.subTest(name=name), self.assertRaises(RuntimeError):
                 allowed_delta({name: 'old'}, {name: 'different'})
+
+    def test_only_baseline_to_patched_usb3_variant_is_allowed(self):
+        name = 'build-variant.json'
+        baseline = 'e8fe29b8edae2ec84e1f9a85ef5c571ffca965ded7c1d8719a0544cc06d0f151'
+        patched = '2eb87f6313ba6802faec3117c76084dcab9d5d39a583a4c8b7d11375dac6297f'
+        self.assertEqual(allowed_delta({name: baseline}, {name: patched}), [name])
+        with self.assertRaises(RuntimeError):
+            allowed_delta({name: patched}, {name: baseline})
+        with self.assertRaises(RuntimeError):
+            allowed_delta({name: baseline}, {name: 'arbitrary'})
