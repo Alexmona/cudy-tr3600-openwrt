@@ -20,6 +20,12 @@ on:
         type: string
         required: false
         default: ''
+      usb3_variant:
+        description: USB3 PHY A/B variant; use baseline for A and patched for B
+        type: choice
+        options: [baseline, patched]
+        default: baseline
+        required: true
 permissions:
   contents: write
 concurrency:
@@ -42,6 +48,8 @@ jobs:
           persist-credentials: false
       - name: Prepare Linux compiler environment
         run: bash scripts/environment.sh
+      - name: Record USB3 A/B variant in the build fingerprint
+        run: printf '{"usb3_variant":"%s"}\n' '${{ inputs.usb3_variant }}' > build-variant.json
       - name: Reject private source state
         run: python3 scripts/public_source_audit.py
       - name: Restore authenticated compiler checkpoint
@@ -98,6 +106,8 @@ jobs:
           persist-credentials: false
       - name: Prepare Linux compiler environment
         run: bash scripts/environment.sh
+      - name: Record USB3 A/B variant in the build fingerprint
+        run: printf '{"usb3_variant":"%s"}\n' '${{ inputs.usb3_variant }}' > build-variant.json
       - name: Reject private source state
         run: python3 scripts/public_source_audit.py
       - name: Restore authenticated compiler checkpoint
@@ -151,6 +161,8 @@ jobs:
           persist-credentials: false
       - name: Prepare Linux compiler environment
         run: bash scripts/environment.sh
+      - name: Record USB3 A/B variant in the build fingerprint
+        run: printf '{"usb3_variant":"%s"}\n' '${{ inputs.usb3_variant }}' > build-variant.json
       - name: Reject private source state
         run: python3 scripts/public_source_audit.py
       - name: Restore authenticated compiler checkpoint
@@ -204,6 +216,7 @@ jobs:
       checkpoint_tag: ${{ needs.firmware.outputs.checkpoint }}
       candidate_release: ${{ needs.firmware.outputs.candidate }}
       source_ref: ${{ github.sha }}
+      usb3_variant: ${{ inputs.usb3_variant }}
     secrets: inherit
   publish:
     name: Publish verified final firmware
