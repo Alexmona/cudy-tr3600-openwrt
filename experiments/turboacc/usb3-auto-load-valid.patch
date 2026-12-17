@@ -1,0 +1,50 @@
+Subject: [PATCH] phy: mediatek: preserve valid USB3 efuse autoload
+
+TR3600's MT7987 device tree exposes the USB3 PHY auto_load_valid efuse
+cell. When that bit is valid, leave hardware efuse auto-load enabled
+instead of disabling it and overriding the factory calibration values
+through the software efuse path.
+
+Keep this change deliberately narrow:
+- USB3 PHY instances only;
+- only when the device tree declares auto_load_valid;
+- only when the NVMEM cell reads successfully as 1.
+
+USB2, PCIe, missing/invalid cells and the existing software-calibration
+fallback remain unchanged. Propagate -EPROBE_DEFER so the NVMEM provider
+can finish probing.
+
+Based on the upstream TR3600 USB3 diagnostic RFC:
+https://github.com/hyqhyq3/openwrt-cudy-tr3600/tree/fix/tr3600-usb3-autoload/usb3-rfc
+
+---
+--- a/drivers/phy/mediatek/phy-mtk-tphy.c
++++ b/drivers/phy/mediatek/phy-mtk-tphy.c
+@@ -1284,6 +1284,24 @@ static int phy_efuse_get(struct mtk_tphy *tphy, struct mtk_phy_instance *instance)
+ 	if (!instance->efuse_sw_en)
+ 		return 0;
+ 
++	/*
++	 * A valid USB3 efuse leaves hardware auto-load in control.
++	 * Do not apply software calibration values over factory efuses.
++	 */
++	if (instance->type == PHY_TYPE_USB3 &&
++	    device_property_read_bool(dev, "auto_load_valid")) {
++		u32 valid;
++
++		ret = nvmem_cell_read_variable_le_u32(dev, "auto_load_valid",
++						      &valid);
++		if (ret == -EPROBE_DEFER)
++			return ret;
++		if (!ret && valid == 1) {
++			instance->efuse_sw_en = 0;
++			dev_dbg(dev, "preserving USB3 hardware efuse auto-load\\n");
++			return 0;
++		}
++		if (ret)
++			dev_dbg(dev, "USB3 auto-load validity unavailable: %d\\n", ret);
++	}
++
+ 	switch (instance->type) {
+ 	case PHY_TYPE_USB2:
+ 		ret = nvmem_cell_read_variable_le_u32(dev, "intr", &instance->efuse_intr);
