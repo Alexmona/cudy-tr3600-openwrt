@@ -38,11 +38,11 @@ https://github.com/hyqhyq3/openwrt-cudy-tr3600/tree/fix/tr3600-usb3-autoload/usb
 +			return ret;
 +		if (!ret && valid == 1) {
 +			instance->efuse_sw_en = 0;
-+			dev_dbg(dev, "preserving USB3 hardware efuse auto-load\\n");
++			dev_dbg(dev, "preserving USB3 hardware efuse auto-load\n");
 +			return 0;
 +		}
 +		if (ret)
-+			dev_dbg(dev, "USB3 auto-load validity unavailable: %d\\n", ret);
++			dev_dbg(dev, "USB3 auto-load validity unavailable: %d\n", ret);
 +	}
 +
  	switch (instance->type) {
