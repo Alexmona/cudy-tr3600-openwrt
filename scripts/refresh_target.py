@@ -21,6 +21,12 @@ def allowed_delta(previous, current):
     changed = sorted(name for name in previous.keys() | current.keys()
                      if previous.get(name) != current.get(name))
     for name in changed:
+        if name == 'build-variant.json':
+            baseline = 'e8fe29b8edae2ec84e1f9a85ef5c571ffca965ded7c1d8719a0544cc06d0f151'
+            patched = '2eb87f6313ba6802faec3117c76084dcab9d5d39a583a4c8b7d11375dac6297f'
+            if (previous.get(name), current.get(name)) == (baseline, patched):
+                continue
+            raise RuntimeError('Only the explicit baseline-to-patched USB3 variant transition is allowed')
         if name == 'scripts/theme_customizations.py' and (
                 previous.get(name), current.get(name)) == REVIEWED_THEME_REFRESH:
             continue
