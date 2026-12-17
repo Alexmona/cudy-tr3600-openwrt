@@ -20,7 +20,7 @@ https://github.com/hyqhyq3/openwrt-cudy-tr3600/tree/fix/tr3600-usb3-autoload/usb
 ---
 --- a/drivers/phy/mediatek/phy-mtk-tphy.c
 +++ b/drivers/phy/mediatek/phy-mtk-tphy.c
-@@ -1284,6 +1284,27 @@ static int phy_efuse_get(struct mtk_tphy *tphy, struct mtk_phy_instance *instance)
+@@ -1282,6 +1282,27 @@ static int phy_efuse_get(struct mtk_tphy *tphy, struct mtk_phy_instance *instance)
  	if (!instance->efuse_sw_en)
  		return 0;
  
