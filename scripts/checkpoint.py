@@ -28,6 +28,9 @@ def validate_metadata(metadata, root):
 def recipe(root):
     paths = [root / name for name in ('sources.json', 'config.seed',
                                       'zerotier-config.openwrt.js')]
+    variant = root / 'build-variant.json'
+    if variant.is_file():
+        paths.append(variant)
     validation_only = {'verify.py', 'audit_downloaded.py', 'image_extraction.py',
                        'kernel_audit.py', 'feature_requirements.py', 'privacy_audit.py',
                        'checkpoint.py', 'checkpoint_transport.py', 'release_checkpoint.py', 'release_outputs.py',
