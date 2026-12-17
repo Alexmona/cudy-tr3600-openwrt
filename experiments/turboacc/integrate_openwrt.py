@@ -29,6 +29,7 @@ def integrate(source, replace_patches=False):
         'bcm-fullcone-6.12-experimental.patch':'target/linux/generic/hack-6.12/9998-tr3600-fullcone.patch',
         'mt7987-wed-kernel.patch':'target/linux/mediatek/patches-6.12/9998-tr3600-wed.patch',
         'mt7987-wed-mt76.patch':'package/kernel/mt76/patches/9998-tr3600-wed.patch',
+        'usb3-auto-load-valid.patch':'target/linux/mediatek/patches-6.12/9999-tr3600-usb3-auto-load-valid.patch',
     }
     for name,relative in paths.items():
         target=source/relative;target.parent.mkdir(parents=True,exist_ok=True)
