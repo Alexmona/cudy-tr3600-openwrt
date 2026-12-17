@@ -26,6 +26,31 @@ on:
         options: [baseline, patched]
         default: baseline
         required: true
+  workflow_call:
+    inputs:
+      start_stage:
+        type: string
+        required: false
+        default: tools
+      resume_release:
+        type: string
+        required: false
+        default: ''
+      refresh_target:
+        type: boolean
+        required: false
+        default: false
+      final_tag:
+        type: string
+        required: false
+        default: ''
+      usb3_variant:
+        type: string
+        required: false
+        default: baseline
+    secrets:
+      TR3600_CHECKPOINT_KEY_V1:
+        required: true
 permissions:
   contents: write
 concurrency:
