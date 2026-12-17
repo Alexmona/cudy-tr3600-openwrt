@@ -25,12 +25,17 @@ def integrate(source, replace_patches=False):
         raise RuntimeError('mt76 version differs')
     if 'PKG_VERSION:='+LOCK['backports']['version'] not in (source/'package/kernel/mac80211/Makefile').read_text():
         raise RuntimeError('mac80211 backports version differs')
+    variant_file=HERE.parents[1]/'build-variant.json'
+    variant=json.loads(variant_file.read_text()).get('usb3_variant','baseline') if variant_file.is_file() else 'baseline'
+    if variant not in {'baseline','patched'}:
+        raise RuntimeError('Unknown USB3 A/B variant: '+str(variant))
     paths={
         'bcm-fullcone-6.12-experimental.patch':'target/linux/generic/hack-6.12/9998-tr3600-fullcone.patch',
         'mt7987-wed-kernel.patch':'target/linux/mediatek/patches-6.12/9998-tr3600-wed.patch',
         'mt7987-wed-mt76.patch':'package/kernel/mt76/patches/9998-tr3600-wed.patch',
-        'usb3-auto-load-valid.patch':'target/linux/mediatek/patches-6.12/9999-tr3600-usb3-auto-load-valid.patch',
     }
+    if variant == 'patched':
+        paths['usb3-auto-load-valid.patch']='target/linux/mediatek/patches-6.12/9999-tr3600-usb3-auto-load-valid.patch'
     for name,relative in paths.items():
         target=source/relative;target.parent.mkdir(parents=True,exist_ok=True)
         if target.exists() and target.read_bytes()!=(HERE/name).read_bytes() and not replace_patches:raise RuntimeError('Refusing to overwrite a different patch: '+relative)
@@ -50,6 +55,7 @@ def integrate(source, replace_patches=False):
     cfg.write_text(text)
     manifest={
         'kernel':LOCK['kernel']['version'],'mt76_commit':LOCK['mt76_commit'],
+        'usb3_autoload_variant':variant,
         'patches':{relative:hashlib.sha256((HERE/name).read_bytes()).hexdigest() for name,relative in paths.items()},
         'hardware_runtime_verified':False,
         'wed_parameter_for_later_controlled_hardware_test':'options mt7996e wed_enable=1',
