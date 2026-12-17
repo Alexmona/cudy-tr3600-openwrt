@@ -1,0 +1,42 @@
+name: USB3 PHY auto-load patch compatibility check
+on:
+  push:
+    branches: [test/tr3600-usb3-autoload-ab]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  patch-compatibility:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Prepare isolated OpenWrt build environment
+        run: bash scripts/environment.sh
+      - name: Select patched variant for this compatibility check
+        run: printf '{"usb3_variant":"patched"}\n' > build-variant.json
+      - name: Audit public source snapshot
+        run: python3 scripts/public_source_audit.py
+      - name: Run repository regression tests
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+      - name: Prepare pinned OpenWrt and install the USB3 PHY patch
+        run: python3 -u scripts/prepare.py
+      - name: Apply the complete pinned MediaTek kernel patch queue
+        working-directory: openwrt
+        run: make target/linux/prepare V=s
+      - name: Assert the USB3 patch landed in the prepared kernel source
+        run: |
+          set -euo pipefail
+          mapfile -t phy_sources < <(find openwrt/build_dir -type f -path '*/drivers/phy/mediatek/phy-mtk-tphy.c')
+          test "${#phy_sources[@]}" -ge 1
+          matched=0
+          for source in "${phy_sources[@]}"; do
+            if grep -q 'preserving USB3 hardware efuse auto-load' "$source"; then
+              matched=1
+              break
+            fi
+          done
+          test "$matched" -eq 1
+          echo "USB3 auto-load patch applied successfully."
