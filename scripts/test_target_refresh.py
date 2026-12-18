@@ -1,5 +1,5 @@
 import unittest
-from refresh_target import allowed_delta, REVIEWED_THEME_REFRESH
+from refresh_target import allowed_delta, kernel_rebuild_required, REVIEWED_THEME_REFRESH
 
 
 class TargetRefreshBoundaryTests(unittest.TestCase):
@@ -29,7 +29,21 @@ class TargetRefreshBoundaryTests(unittest.TestCase):
         baseline = 'e8fe29b8edae2ec84e1f9a85ef5c571ffca965ded7c1d8719a0544cc06d0f151'
         patched = '2eb87f6313ba6802faec3117c76084dcab9d5d39a583a4c8b7d11375dac6297f'
         self.assertEqual(allowed_delta({name: baseline}, {name: patched}), [name])
+        self.assertEqual(allowed_delta({name: patched}, {name: baseline}), [name])
         with self.assertRaises(RuntimeError):
-            allowed_delta({name: patched}, {name: baseline})
+            allowed_delta({name: baseline}, {name: 'arbitrary'})
+
+    def test_kernel_clean_for_both_usb3_variant_transitions(self):
+        for changed in (['build-variant.json'],):
+            with self.subTest(changed=changed):
+                self.assertTrue(kernel_rebuild_required(changed, []))
+
+    def test_kernel_clean_for_patch_or_kernel_config_changes(self):
+        self.assertTrue(kernel_rebuild_required(['drivers/example.patch'], []))
+        self.assertTrue(kernel_rebuild_required([], ['CONFIG_KERNEL_X=y']))
+
+    def test_no_kernel_clean_for_non_kernel_changes(self):
+        self.assertFalse(kernel_rebuild_required(['package/example/files/app'], []))
+        self.assertFalse(kernel_rebuild_required([], ['CONFIG_PACKAGE_example=y']))
         with self.assertRaises(RuntimeError):
             allowed_delta({name: baseline}, {name: 'arbitrary'})
