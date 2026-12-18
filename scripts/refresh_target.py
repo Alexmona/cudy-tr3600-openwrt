@@ -24,9 +24,9 @@ def allowed_delta(previous, current):
         if name == 'build-variant.json':
             baseline = 'e8fe29b8edae2ec84e1f9a85ef5c571ffca965ded7c1d8719a0544cc06d0f151'
             patched = '2eb87f6313ba6802faec3117c76084dcab9d5d39a583a4c8b7d11375dac6297f'
-            if (previous.get(name), current.get(name)) == (baseline, patched):
+            if (previous.get(name), current.get(name)) in {(baseline, patched), (patched, baseline)}:
                 continue
-            raise RuntimeError('Only the explicit baseline-to-patched USB3 variant transition is allowed')
+            raise RuntimeError('Only the reviewed baseline/patched USB3 variant transition is allowed')
         if name == 'scripts/theme_customizations.py' and (
                 previous.get(name), current.get(name)) == REVIEWED_THEME_REFRESH:
             continue
@@ -36,6 +36,13 @@ def allowed_delta(previous, current):
             continue
         raise RuntimeError('Compiler or unreviewed build input changed; refuse target-only reuse: ' + name)
     return changed
+
+
+def kernel_rebuild_required(changed, config_delta):
+    """Invalidate the kernel for source patches and either USB3 variant transition."""
+    return ('build-variant.json' in changed
+            or any(name.endswith('.patch') for name in changed)
+            or any(name.startswith('CONFIG_KERNEL_') for name in config_delta))
 
 
 def refresh(root, metadata, changed):
@@ -58,7 +65,7 @@ def refresh(root, metadata, changed):
     if theme_changed:
         from theme_customizations import customize_theme
         customize_theme(source / 'package/custom/luci-theme-argon')
-    integrate(source, replace_patches=True)
+    port_manifest = integrate(source, replace_patches=True)
     subprocess.run(['make', 'defconfig'], cwd=source, check=True)
     old, new = configuration_values(before), configuration_values((source / '.config').read_text())
     requested = [line for line in (root / 'config.seed').read_text().splitlines()
@@ -69,8 +76,7 @@ def refresh(root, metadata, changed):
     config_delta = [key for key in old.keys() | new.keys() if old.get(key) != new.get(key)]
     if any(not key.startswith(('CONFIG_PACKAGE_', 'CONFIG_KERNEL_')) for key in config_delta):
         raise RuntimeError('Target architecture/compiler configuration changed; refuse compiler reuse')
-    kernel_changed = any(name.endswith('.patch') for name in changed) or any(
-        name.startswith('CONFIG_KERNEL_') for name in config_delta)
+    kernel_changed = kernel_rebuild_required(changed, config_delta)
     targets = {'package/custom/luci-app-turboacc-mtk/clean'}
     if theme_changed:
         targets.add('package/custom/luci-theme-argon/clean')
@@ -96,4 +102,7 @@ def refresh(root, metadata, changed):
         'cleaned_target_directories': sorted(targets),
         'compiler_tree_preserved': True, 'old_images_removed': True,
         'reviewed_theme_refreshed': theme_changed,
+        'usb3_autoload_variant': port_manifest['usb3_autoload_variant'],
+        'usb3_autoload_patch_sha256': (port_manifest['usb3_autoload_patch'] or {}).get('sha256'),
+        'target_linux_cleaned': kernel_changed,
     }, indent=2) + '\n')
