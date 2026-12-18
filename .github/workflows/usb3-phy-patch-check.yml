@@ -1,7 +1,7 @@
 name: USB3 PHY auto-load patch compatibility check
 on:
   push:
-    branches: [test/tr3600-usb3-autoload-ab, fix/usb3-variant-build-integrity]
+    branches: [test/tr3600-usb3-autoload-ab, test/tr3600-usb2-autoload-ab, fix/usb3-variant-build-integrity]
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,10 +33,10 @@ jobs:
           test "${#phy_sources[@]}" -ge 1
           matched=0
           for source in "${phy_sources[@]}"; do
-            if grep -q 'preserving USB3 hardware efuse auto-load' "$source"; then
+            if grep -q 'preserving hardware EFUSE auto-load' "$source"; then
               matched=1
               break
             fi
           done
           test "$matched" -eq 1
-          echo "USB3 auto-load patch applied successfully."
+          echo "USB2/USB3 EFUSE auto-load patch applied successfully."
