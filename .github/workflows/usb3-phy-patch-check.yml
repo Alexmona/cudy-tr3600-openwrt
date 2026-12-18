@@ -1,7 +1,7 @@
 name: USB3 PHY auto-load patch compatibility check
 on:
   push:
-    branches: [test/tr3600-usb3-autoload-ab]
+    branches: [test/tr3600-usb3-autoload-ab, fix/usb3-variant-build-integrity]
   workflow_dispatch:
 permissions:
   contents: read
