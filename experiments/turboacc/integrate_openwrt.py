@@ -73,6 +73,7 @@ def integrate(source, replace_patches=False):
     manifest={
         'kernel':LOCK['kernel']['version'],'mt76_commit':LOCK['mt76_commit'],
         'usb3_autoload_variant':variant,
+        'usb2_autoload_validity_check': variant == 'patched',
         'usb3_autoload_patch':usb3_autoload_patch,
         'patches':{relative:hashlib.sha256((HERE/name).read_bytes()).hexdigest() for name,relative in paths.items()},
         'hardware_runtime_verified':False,
