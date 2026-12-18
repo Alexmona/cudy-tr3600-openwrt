@@ -1,0 +1,44 @@
+name: TR3600 USB2+USB3 candidate build launcher
+on:
+  workflow_dispatch:
+    inputs:
+      start_stage:
+        description: Stage to start or resume
+        type: choice
+        options: [tools, rust, firmware]
+        default: firmware
+        required: true
+      resume_release:
+        description: Exact encrypted checkpoint Release tag
+        type: string
+        required: false
+        default: ''
+      refresh_target:
+        description: Refresh reviewed target-only changes when resuming
+        type: boolean
+        required: false
+        default: true
+      final_tag:
+        description: Leave empty for experimental candidates
+        type: string
+        required: false
+        default: ''
+      usb3_variant:
+        description: Select baseline A or patched B
+        type: choice
+        options: [baseline, patched]
+        default: patched
+        required: true
+permissions:
+  contents: write
+jobs:
+  staged-build:
+    name: Build USB2+USB3 EFUSE candidate
+    uses: ./.github/workflows/build.yml
+    with:
+      start_stage: ${{ inputs.start_stage }}
+      resume_release: ${{ inputs.resume_release }}
+      refresh_target: ${{ inputs.refresh_target }}
+      final_tag: ${{ inputs.final_tag }}
+      usb3_variant: ${{ inputs.usb3_variant }}
+    secrets: inherit
