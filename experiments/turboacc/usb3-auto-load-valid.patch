@@ -20,7 +20,7 @@ https://github.com/hyqhyq3/openwrt-cudy-tr3600/tree/fix/tr3600-usb3-autoload/usb
 ---
 --- a/drivers/phy/mediatek/phy-mtk-tphy.c
 +++ b/drivers/phy/mediatek/phy-mtk-tphy.c
-@@ -1282,6 +1282,27 @@ static int phy_efuse_get(struct mtk_tphy *tphy, struct mtk_phy_instance *instance)
+@@ -1282,6 +1282,29 @@ static int phy_efuse_get(struct mtk_tphy *tphy, struct mtk_phy_instance *instance)
  	if (!instance->efuse_sw_en)
  		return 0;
  
@@ -38,7 +38,9 @@ https://github.com/hyqhyq3/openwrt-cudy-tr3600/tree/fix/tr3600-usb3-autoload/usb
 +			return ret;
 +		if (!ret && valid == 1) {
 +			instance->efuse_sw_en = 0;
-+			dev_dbg(dev, "preserving USB3 hardware efuse auto-load\n");
++			static const char usb3_autoload_marker[] __used =
++				"preserving USB3 hardware efuse auto-load";
++			dev_dbg(dev, "%s\n", usb3_autoload_marker);
 +			return 0;
 +		}
 +		if (ret)
