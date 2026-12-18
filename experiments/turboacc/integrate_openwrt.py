@@ -15,6 +15,24 @@ HERE=Path(__file__).resolve().parent
 LOCK=json.loads((HERE/'sources.json').read_text())
 
 
+def sync_usb3_variant_patch(source, variant, replace_patches=False):
+    """Install the selected USB3 patch, or remove a stale managed patch."""
+    relative = 'target/linux/mediatek/patches-6.12/9999-tr3600-usb3-auto-load-valid.patch'
+    target = Path(source) / relative
+    patch = HERE / 'usb3-auto-load-valid.patch'
+    if variant == 'patched':
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if target.exists() and (not target.is_file() or target.read_bytes() != patch.read_bytes()) and not replace_patches:
+            raise RuntimeError('Refusing to overwrite a different patch: ' + relative)
+        shutil.copyfile(patch, target)
+        return {'path': relative, 'sha256': hashlib.sha256(patch.read_bytes()).hexdigest()}
+    if target.exists():
+        if not target.is_file():
+            raise RuntimeError('Managed USB3 patch path is not a regular file: ' + relative)
+        target.unlink()
+    return None
+
+
 def integrate(source, replace_patches=False):
     source=Path(source).resolve()
     if not (source/'target/linux/mediatek/dts/mt7987b-cudy-tr3600-v1.dts').is_file():
@@ -34,8 +52,7 @@ def integrate(source, replace_patches=False):
         'mt7987-wed-kernel.patch':'target/linux/mediatek/patches-6.12/9998-tr3600-wed.patch',
         'mt7987-wed-mt76.patch':'package/kernel/mt76/patches/9998-tr3600-wed.patch',
     }
-    if variant == 'patched':
-        paths['usb3-auto-load-valid.patch']='target/linux/mediatek/patches-6.12/9999-tr3600-usb3-auto-load-valid.patch'
+    usb3_autoload_patch = sync_usb3_variant_patch(source, variant, replace_patches)
     for name,relative in paths.items():
         target=source/relative;target.parent.mkdir(parents=True,exist_ok=True)
         if target.exists() and target.read_bytes()!=(HERE/name).read_bytes() and not replace_patches:raise RuntimeError('Refusing to overwrite a different patch: '+relative)
@@ -56,6 +73,7 @@ def integrate(source, replace_patches=False):
     manifest={
         'kernel':LOCK['kernel']['version'],'mt76_commit':LOCK['mt76_commit'],
         'usb3_autoload_variant':variant,
+        'usb3_autoload_patch':usb3_autoload_patch,
         'patches':{relative:hashlib.sha256((HERE/name).read_bytes()).hexdigest() for name,relative in paths.items()},
         'hardware_runtime_verified':False,
         'wed_parameter_for_later_controlled_hardware_test':'options mt7996e wed_enable=1',
