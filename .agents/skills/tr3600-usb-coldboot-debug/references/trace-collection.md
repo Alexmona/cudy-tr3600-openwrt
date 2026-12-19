@@ -1,5 +1,7 @@
 # Boot-time trace collection strategy
 
+**Normative companion:** read `early-boot-tracing.md` before designing or accepting any early-boot trace. This file provides collection examples; the companion defines build/runtime/early-capture gates and trace-quality criteria.
+
 ## Purpose
 
 Capture and compare the earliest USB/PHY/xHCI initialization sequence on:
@@ -35,7 +37,7 @@ test -r /proc/config.gz && zcat /proc/config.gz | grep -E 'CONFIG_(TRACING|TRACE
 ls -ld /sys/kernel/tracing /sys/kernel/debug/tracing 2>/dev/null
 ```
 
-If tracefs is not mounted but supported, mount it only for the diagnostic session:
+If tracefs is not mounted but supported, mount it only for the diagnostic session. This is a post-boot interface step and does not enable retroactive capture of earlier boot events:
 
 ```sh
 mount -t tracefs nodev /sys/kernel/tracing
