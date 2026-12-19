@@ -36,7 +36,7 @@ Do not upgrade a hypothesis to a conclusion because it is plausible. Record cont
 |---|---|---|
 | G0 Baseline frozen | Hardware, firmware, image/build identity, cable/power topology, timestamps | A reproducible test record with unresolved fields explicitly marked |
 | G1 Failure reproduced | G0 record | Failing cold boot preserved before replug; recovery behavior separately recorded |
-| G2 Instrumentation established | G1 capture | Actual config and tracing interface status established; observation limits documented |
+| G2 Instrumentation established | G1 capture | G2.1 current-kernel capability audited; G2.2 diagnostic kernel config verified from final Linux `.config`; G2.3 early-boot capture mechanism demonstrated to start before PHY/xHCI probe and preserve a usable trace |
 | G3 Hypotheses discriminated | G2 evidence | At least one hypothesis supported/rejected by a test that separates it from alternatives |
 | G4 Root cause supported | G3 evidence | First causal divergence plus source-level mechanism supported by runtime evidence |
 | G5 Fix validated | G4 and reviewed patch | Controlled build provenance, rollback, repeated cold-boot and regression validation |
@@ -116,6 +116,17 @@ Classify the result precisely: supported and mounted; supported but unmounted; u
 
 If `/proc/config.gz` is unavailable, obtain the exact final config from the matching build artifact. A config fragment is not the final merged config.
 
+### Phase C2 — G2.2/G2.3: Build and validate diagnostic instrumentation
+
+Use `references/early-boot-tracing.md`. Treat these as separate acceptance stages:
+
+1. **Build capability:** verify the final merged Linux kernel `.config`, not only OpenWrt's top-level `.config` or an overlay. Record the exact image hash, source commit, build profile, USB A/B variant, and checkpoint fingerprint.
+2. **Runtime capability:** after boot, verify tracefs availability, available tracers/events/functions, trace clock, buffer size, and the required USB/PHY/xHCI symbols. A config option alone does not prove a function is present or traceable.
+3. **Early-boot capture:** demonstrate that tracing starts before the target PHY/xHCI initialization. A post-boot trace of replug recovery is not evidence about cold-boot probe ordering.
+4. **Trace integrity:** check for buffer overruns, dropped events, missing filters, clock limitations, and whether the trace was preserved before userspace collection. Record instrumentation overhead and compare with an uninstrumented control when timing sensitivity is plausible.
+
+Do not mark G2 complete until the trace is both early enough and technically interpretable. If the build has tracing support but early capture is not configured, report G2 as partially complete.
+
 ### Phase D — Capture comparable timelines
 
 Begin with low-overhead static evidence: timestamped dmesg, regulator/clock/reset/PHY/xHCI state, root-hub/port state, live DT values and targeted dynamic-debug availability.
@@ -181,6 +192,16 @@ Validation includes:
 - at least 10 cold boots for preliminary validation and longer soak testing.
 
 Record every trial, including failures. One successful boot is not confirmation.
+
+## Diagnostic build and branch hygiene
+
+- Keep diagnostic and production build profiles separate; production remains the default.
+- Include build profile and diagnostic overlay content in the checkpoint/build fingerprint.
+- The initial diagnostic image must use the USB3 `baseline` variant unless a separately stated experiment requires otherwise.
+- Preserve final kernel config, tracing verification report, firmware hash, source ref and build/run ID with the candidate.
+- A compiler success, candidate preservation, or static verifier pass is not a hardware validation.
+- Keep the investigation protocol/evidence ledger versioned independently from firmware implementation where practical. Before hardware testing, record the exact skill commit used to govern the test.
+- Do not change a branch or workflow input while a run is active if doing so could change that run's source or checkpoint provenance. Make protocol updates on the skill branch and inspect the running workflow independently.
 
 ## Deliverables for every cycle
 
