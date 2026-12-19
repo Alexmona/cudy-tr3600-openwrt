@@ -45,19 +45,30 @@ fi
 grep -E '^(CONFIG_(TRACING|TRACEPOINTS|FUNCTION_TRACER|DYNAMIC_FTRACE|FUNCTION_GRAPH_TRACER|KPROBES|DEBUG_FS|DYNAMIC_DEBUG|USB_SUPPORT|USB_XHCI_HCD|USB_XHCI_MTK|PHY_MTK_TPHY)=|# CONFIG_(TRACING|TRACEPOINTS|FUNCTION_TRACER|DYNAMIC_FTRACE|FUNCTION_GRAPH_TRACER|KPROBES|DEBUG_FS|DYNAMIC_DEBUG|USB_XHCI_HCD|USB_XHCI_MTK|PHY_MTK_TPHY) is not set)' "$OUT/kernel-config.txt" > "$OUT/kernel-config-relevant.txt" || true
 
 {
+  echo "### tracefs/debugfs mount status"
+  mount 2>/dev/null | grep -E 'tracefs|debugfs' || echo "No tracefs/debugfs mount line found"
+  echo "### tracing directories"
   for base in /sys/kernel/tracing /sys/kernel/debug/tracing; do
-    [ -d "$base" ] || continue
-    echo "### $base"
-    for f in current_tracer available_tracers tracing_on trace_clock; do
-      [ -r "$base/$f" ] && { echo "-- $f"; cat "$base/$f"; }
-    done
-    for f in available_events available_filter_functions; do
-      [ -r "$base/$f" ] && {
-        echo "-- $f (USB/PHY/clock/reset/regulator matches)"
-        grep -Ei 'usb|xhci|phy|regulator|clk|reset|power' "$base/$f" | head -n 500 || true
-      }
-    done
+    if [ -d "$base" ]; then
+      echo "PRESENT: $base"
+      for f in current_tracer available_tracers tracing_on trace_clock; do
+        [ -r "$base/$f" ] && { echo "-- $f"; cat "$base/$f"; } || echo "-- $f unavailable"
+      done
+      for f in available_events available_filter_functions; do
+        if [ -r "$base/$f" ]; then
+          echo "-- $f (USB/PHY/clock/reset/regulator matches)"
+          grep -Ei 'usb|xhci|phy|regulator|clk|reset|power' "$base/$f" | head -n 500 || true
+        else
+          echo "-- $f unavailable"
+        fi
+      done
+    else
+      echo "ABSENT: $base"
+    fi
   done
+  echo "### interpretation"
+  echo "Absent/unmounted tracing directories do not prove tracing is disabled."
+  echo "Check the exact final kernel config separately if /proc/config.gz is unavailable."
 } > "$OUT/tracing-capabilities.txt" 2>&1
 
 {
