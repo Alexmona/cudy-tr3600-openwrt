@@ -24,9 +24,16 @@ def allowed_delta(previous, current):
         if name == 'build-variant.json':
             baseline = 'e8fe29b8edae2ec84e1f9a85ef5c571ffca965ded7c1d8719a0544cc06d0f151'
             patched = '2eb87f6313ba6802faec3117c76084dcab9d5d39a583a4c8b7d11375dac6297f'
-            if (previous.get(name), current.get(name)) in {(baseline, patched), (patched, baseline)}:
+            prior_variant, current_variant = previous.get(name), current.get(name)
+            # Pre-fingerprint checkpoints omit build-variant.json entirely.
+            # Accept that legacy state only in an explicit target refresh;
+            # kernel_rebuild_required() treats the new entry as a change and
+            # forces target/linux/clean before recompiling the selected variant.
+            legacy_upgrade = prior_variant is None and current_variant in {baseline, patched}
+            if ((prior_variant, current_variant) in {(baseline, patched), (patched, baseline)}
+                    or legacy_upgrade):
                 continue
-            raise RuntimeError('Only the reviewed baseline/patched USB3 variant transition is allowed')
+            raise RuntimeError('Only a reviewed A/B transition or a legacy checkpoint without a variant fingerprint is allowed')
         if name == 'scripts/theme_customizations.py' and (
                 previous.get(name), current.get(name)) == REVIEWED_THEME_REFRESH:
             continue
