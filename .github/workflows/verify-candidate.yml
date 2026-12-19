@@ -17,6 +17,12 @@ on:
         options: [baseline, patched]
         default: baseline
         required: true
+      build_profile:
+        description: Build profile used to create this candidate
+        type: choice
+        options: [production, diagnostic]
+        default: production
+        required: true
   workflow_call:
     inputs:
       checkpoint_tag:
@@ -31,6 +37,10 @@ on:
       usb3_variant:
         type: string
         required: true
+      build_profile:
+        type: string
+        required: false
+        default: production
     secrets:
       TR3600_CHECKPOINT_KEY_V1:
         required: true
@@ -51,13 +61,19 @@ jobs:
       - name: Prepare verifier environment (no compilation)
         run: bash scripts/environment.sh
       - name: Record USB3 A/B variant in the build fingerprint
-        run: printf '{"usb3_variant":"%s"}\n' '${{ inputs.usb3_variant }}' > build-variant.json
+        run: printf '{"usb3_variant":"%s","build_profile":"%s"}\n' '${{ inputs.usb3_variant }}' '${{ inputs.build_profile }}' > build-variant.json
       - name: Restore already compiled tree without invoking make
         env:
           GH_TOKEN: ${{ github.token }}
           CHECKPOINT_KEY: ${{ secrets.TR3600_CHECKPOINT_KEY_V1 }}
           CHECKPOINT_TAG: ${{ inputs.checkpoint_tag }}
         run: python3 -u scripts/release_checkpoint.py restore "$CHECKPOINT_TAG" verify
+      - name: Verify final Linux tracing configuration for diagnostic candidate
+        if: inputs.build_profile == 'diagnostic'
+        run: |
+          set -euo pipefail
+          python3 scripts/verify-kernel-tracing-config.py --root "$GITHUB_WORKSPACE" --output validation-reports
+          python3 -c 'import json; r=json.load(open("validation-reports/kernel-tracing-verification.json")); assert r["status"] == "pass", r'
       - name: Validate image contents and privacy independently
         id: image
         continue-on-error: true
