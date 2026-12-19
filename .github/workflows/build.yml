@@ -142,7 +142,7 @@ jobs:
       - name: Prepare Linux compiler environment
         run: bash scripts/environment.sh
       - name: Record USB3 A/B variant in the build fingerprint
-        run: printf '{"usb3_variant":"%s"}\n' '${{ inputs.usb3_variant }}' > build-variant.json
+        run: printf '{"usb3_variant":"%s","build_profile":"%s"}\n' '${{ inputs.usb3_variant }}' '${{ inputs.build_profile }}' > build-variant.json
       - name: Reject private source state
         run: python3 scripts/public_source_audit.py
       - name: Restore authenticated compiler checkpoint
@@ -197,7 +197,7 @@ jobs:
       - name: Prepare Linux compiler environment
         run: bash scripts/environment.sh
       - name: Record USB3 A/B variant in the build fingerprint
-        run: printf '{"usb3_variant":"%s"}\n' '${{ inputs.usb3_variant }}' > build-variant.json
+        run: printf '{"usb3_variant":"%s","build_profile":"%s"}\n' '${{ inputs.usb3_variant }}' '${{ inputs.build_profile }}' > build-variant.json
       - name: Reject private source state
         run: python3 scripts/public_source_audit.py
       - name: Restore authenticated compiler checkpoint
