@@ -8,11 +8,11 @@ Ensure that each test changes one variable, preserves the failure state, and pro
 
 Create a test ID, for example `CB-20261219-01`, and record:
 
-- Date/time and timezone; note whether router time is trustworthy.
+- Synchronized PC wall-clock start/end time and timezone (primary reference); router wall-clock time and trust status; kernel/trace monotonic timestamps and clock source. Keep clock domains separate unless an alignment method is documented.
 - Operator and physical location if relevant to power/cabling.
 - Router model/revision and USB port.
-- Firmware filename, SHA-256, Actions run ID, source commit, build variant.
-- Kernel release and final kernel config identity.
+- Firmware filename, SHA-256, Actions run ID, source commit, USB A/B variant, production/diagnostic build profile, and investigation-skill commit.
+- Kernel release and final kernel config identity; tracing activation method, trace clock, filters/events, buffer size and overrun/drop status when tracing is used.
 - F50 model/firmware, gadget mode, VID:PID.
 - Cable and splitter make/model/ports, data and power wiring.
 - Power source for router and F50.
@@ -57,7 +57,7 @@ Use the same router, F50, USB port, cable/splitter and power sequence. Change fi
 
 ## Timestamp and provenance checks
 
-- Record both router-reported time and host PC time.
+- Record synchronized PC wall-clock time as the primary reference, router-reported time separately, and kernel/trace clock separately. The router clock in the previously supplied archive is known to be incorrect.
 - Record timezone and UTC offset.
 - If timestamps are implausible or differ materially, flag them as untrusted.
 - Do not reorder events across different clock domains without a documented alignment method.
