@@ -119,6 +119,21 @@ for package in ['luci-app-tr3600-fan', 'luci-app-tr3600-usb', 'luci-app-tr3600-c
 for path in (SRC / 'files/etc/uci-defaults').iterdir():
     path.chmod(0o755)
 shutil.copyfile(ROOT / 'config.seed', SRC / '.config')
+
+# Build profile is part of build-variant.json and therefore the checkpoint
+# fingerprint. Never reuse a production compiler checkpoint for diagnostics.
+variant_path = ROOT / 'build-variant.json'
+variant = json.loads(variant_path.read_text()) if variant_path.is_file() else {}
+profile = variant.get('build_profile', 'production')
+if profile not in ('production', 'diagnostic'):
+    raise RuntimeError(f'Unknown build profile: {profile}')
+if profile == 'diagnostic':
+    overlay = ROOT / 'config/diagnostic-tracing.config'
+    with (SRC / '.config').open('a') as config_file:
+        config_file.write('\\n# TR3600 early-boot USB diagnostic instrumentation\\n')
+        config_file.write(overlay.read_text())
+    print('Applied diagnostic tracing configuration overlay.')
+
 # Apply the paired, compile- and packet-tested backend before defconfig.
 # This changes compiler inputs only; it never contacts a running router.
 import sys
@@ -128,7 +143,10 @@ integrate(SRC)
 run('make', 'defconfig', cwd=SRC)
 config = set((SRC / '.config').read_text().splitlines())
 requested = [line for line in (ROOT / 'config.seed').read_text().splitlines() if line.startswith('CONFIG_') and line.endswith('=y')]
+if profile == 'diagnostic':
+    requested += [line for line in (ROOT / 'config/diagnostic-tracing.config').read_text().splitlines()
+                  if line.startswith('CONFIG_') and line.endswith('=y')]
 missing = [line for line in requested if line not in config]
 if missing:
     raise RuntimeError(f'Requested features were dropped by defconfig: {missing}')
-print('All explicitly requested packages and target options survived defconfig.')
+print(f'All explicitly requested options survived defconfig (profile={profile}).')
