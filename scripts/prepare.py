@@ -130,7 +130,7 @@ if profile not in ('production', 'diagnostic'):
 if profile == 'diagnostic':
     overlay = ROOT / 'config/diagnostic-tracing.config'
     with (SRC / '.config').open('a') as config_file:
-        config_file.write('\\n# TR3600 early-boot USB diagnostic instrumentation\\n')
+        config_file.write('\n# TR3600 early-boot USB diagnostic instrumentation\n')
         config_file.write(overlay.read_text())
     print('Applied diagnostic tracing configuration overlay.')
 
