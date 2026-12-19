@@ -76,7 +76,7 @@ def main():
         })
         shutil.copyfile(source, output / "kernel.config")
     (output / "kernel-tracing-verification.json").write_text(
-        json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+        json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
     # Do not prevent preservation of a produced image; the independent verifier
     # must reject an unverified diagnostic image.
