@@ -191,10 +191,14 @@ if installed_port.get('usb3_autoload_variant') != selected_variant:
 usb3_patch = installed_port.get('usb3_autoload_patch')
 usb3_relative = 'target/linux/mediatek/patches-6.12/9999-tr3600-usb3-auto-load-valid.patch'
 if selected_variant == 'patched':
-    expected_usb3_hash = hashlib.sha256(
-        (ROOT / 'experiments/turboacc/usb3-auto-load-valid.patch').read_bytes()).hexdigest()
+    patch_source = (ROOT / 'experiments/turboacc/usb3-auto-load-valid.patch').read_text()
+    expected_usb3_hash = hashlib.sha256(patch_source.encode()).hexdigest()
     if not usb3_patch or usb3_patch.get('path') != usb3_relative or usb3_patch.get('sha256') != expected_usb3_hash:
-        raise RuntimeError('Patched USB3 source provenance is missing or incorrect')
+        raise RuntimeError('Patched USB PHY source provenance is missing or incorrect')
+    if 'PHY_TYPE_USB2' not in patch_source or 'PHY_TYPE_USB3' not in patch_source:
+        raise RuntimeError('Selected combined EFUSE patch does not cover both USB2 and USB3')
+    if 'preserving hardware EFUSE auto-load' not in patch_source:
+        raise RuntimeError('Selected EFUSE patch lacks its expected implementation marker')
 else:
     if usb3_patch is not None:
         raise RuntimeError('Baseline USB3 variant must not claim an installed autoload patch')
@@ -202,11 +206,11 @@ phy_objects = list((SRC / 'build_dir').rglob('phy-mtk-tphy.o'))
 if len(phy_objects) != 1:
     raise RuntimeError(f'Expected exactly one compiled MediaTek T-PHY object: {phy_objects}')
 phy_object = phy_objects[0].read_bytes()
-autoload_marker = b'preserving USB3 hardware efuse auto-load'
+autoload_marker = b'preserving hardware EFUSE auto-load'
 if selected_variant == 'patched' and autoload_marker not in phy_object:
-    raise RuntimeError('Patched USB3 variant is selected but the compiled PHY object lacks its implementation marker')
+    raise RuntimeError('Patched USB PHY variant is selected but the compiled PHY object lacks its implementation marker')
 if selected_variant == 'baseline' and autoload_marker in phy_object:
-    raise RuntimeError('Baseline USB3 variant contains the patched PHY implementation')
+    raise RuntimeError('Baseline USB PHY variant contains the patched PHY implementation')
 reviewed_patches = {
     'target/linux/generic/hack-6.12/9998-tr3600-fullcone.patch': 'bcm-fullcone-6.12-experimental.patch',
     'target/linux/mediatek/patches-6.12/9998-tr3600-wed.patch': 'mt7987-wed-kernel.patch',
