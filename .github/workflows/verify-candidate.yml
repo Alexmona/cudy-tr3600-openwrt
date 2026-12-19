@@ -47,7 +47,6 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: f634c7ff537c1c282c129dde6fbd87c6dd4e438e
-          ref: ${{ inputs.source_ref }}
           persist-credentials: false
       - name: Prepare verifier environment (no compilation)
         run: bash scripts/environment.sh
