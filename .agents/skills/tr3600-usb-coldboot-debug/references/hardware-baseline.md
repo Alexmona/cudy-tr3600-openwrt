@@ -145,11 +145,11 @@ Candidate from Actions run 50450884106:
 8. Which differences are causal rather than merely correlated?
 
 
-## Additional archive received 2026-12-19 — timestamp discrepancy unresolved
+## Archive received 2026-12-19 — router clock confirmed incorrect
 
 Archive filename: `tr3600-usb-state-20260811-063304.tar.gz`.
 
-Reported archive capture timestamp: `2026-08-11T06:33:04 UTC`. This predates the date on which the archive was supplied in the conversation (2026-12-19). Do not silently treat the filename or embedded timestamp as a December 2026 capture. Possible explanations include an older test archive or an incorrect router clock; neither is established. Confirm with the user before using this archive in a chronological sequence.
+The user clarified that the router system clock was incorrect. Therefore, the archive filename and router-generated timestamps are **not authoritative wall-clock capture times**. Do not use them to order this archive against other trials. For future experiments, use the synchronized PC clock as the primary wall-clock reference and preserve router/kernel-relative timestamps separately. The actual PC-side capture time for this historical archive has not been independently established; keep it chronologically unanchored.
 
 Reported contents:
 - Firmware: OpenWrt 25.12-SNAPSHOT, revision `r0-046aec0`.
@@ -163,4 +163,28 @@ Reported contents:
 - Dummy-regulator messages do not establish physical VBUS voltage.
 - The captured port state establishes the observed post-boot state, not the cause of missing connection detection.
 
-Classification: observed archive contents, subject to timestamp/provenance confirmation. Root cause remains unconfirmed.
+Classification: observed archive contents; router timestamp is known unreliable and PC-side capture time is not established. Root cause remains unconfirmed.
+
+## Diagnostic build instrumentation evidence — 2026-12-19
+
+### Existing firmware configuration
+
+The user-provided OpenWrt `config.full` was inspected. It is the OpenWrt build configuration, not the final Linux kernel `.config`. It explicitly selected:
+- `CONFIG_KERNEL_DEBUG_FS=y`
+- `# CONFIG_KERNEL_FTRACE is not set`
+- `# CONFIG_KERNEL_DYNAMIC_DEBUG is not set`
+- `# CONFIG_KERNEL_KPROBES is not set`
+
+USB core, USB network/CDC-ECM, USB3, xHCI and MediaTek xHCI package selections were enabled. The exact final Linux kernel configuration still needs to be extracted from the matching build artifact.
+
+### Diagnostic build attempt
+
+- GitHub Actions run: `50488044054`.
+- Branch: `diagnostic/tr3600-usb-tracing`.
+- Selected profile: `diagnostic`.
+- Selected USB3 variant: `baseline`.
+- Stage: `tools` (fresh build; no resume checkpoint selected).
+- At the last inspected status, the Tools and cross compiler job was in progress at “Prepare Linux compiler environment”; no firmware or tracing verification result was yet available.
+- This run is a build attempt, not evidence that tracing is operational and not permission to flash the image.
+
+The diagnostic profile currently enables kernel tracing-related build options and includes a final-kernel-config verifier. Early-boot activation, trace persistence and trace-quality acceptance are separate requirements described in `early-boot-tracing.md`; they are not yet demonstrated by this build configuration alone.
