@@ -43,10 +43,10 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 180
     steps:
-      - name: Checkout pinned build and verification environment
+      - name: Checkout exact source used to create the firmware checkpoint
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: f634c7ff537c1c282c129dde6fbd87c6dd4e438e
+          ref: 1a177c4c62d3de309d54a2cf068b39ac4c9b10c0
           persist-credentials: false
       - name: Prepare verifier environment (no compilation)
         run: bash scripts/environment.sh
