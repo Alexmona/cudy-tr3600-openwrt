@@ -1,0 +1,51 @@
+name: TR3600 A/B firmware build launcher
+on:
+  workflow_dispatch:
+    inputs:
+      start_stage:
+        description: Stage to start or resume
+        type: choice
+        options: [tools, rust, firmware]
+        default: tools
+        required: true
+      resume_release:
+        description: Exact encrypted checkpoint Release tag; leave empty for a new tools build
+        type: string
+        required: false
+        default: ''
+      refresh_target:
+        description: Refresh reviewed target-only changes when resuming
+        type: boolean
+        required: false
+        default: false
+      final_tag:
+        description: Leave empty for experimental candidates; only publish after validation
+        type: string
+        required: false
+        default: ''
+      usb3_variant:
+        description: Select baseline A or patched B
+        type: choice
+        options: [baseline, patched]
+        default: baseline
+        required: true
+      build_profile:
+        description: Production or diagnostic kernel tracing build
+        type: choice
+        options: [production, diagnostic]
+        default: production
+        required: true
+permissions:
+  contents: write
+jobs:
+  staged-build:
+    name: Run staged firmware build from experimental branch
+    uses: Alexmona/cudy-tr3600-openwrt/.github/workflows/build.yml@test/tr3600-usb3-autoload-ab
+    with:
+      start_stage: ${{ inputs.start_stage }}
+      resume_release: ${{ inputs.resume_release }}
+      refresh_target: ${{ inputs.refresh_target }}
+      final_tag: ${{ inputs.final_tag }}
+      usb3_variant: ${{ inputs.usb3_variant }}
+      build_profile: ${{ inputs.build_profile }}
+    secrets: inherit
