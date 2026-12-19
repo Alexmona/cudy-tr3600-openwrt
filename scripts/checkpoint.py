@@ -26,7 +26,7 @@ def validate_metadata(metadata, root):
 
 
 def recipe(root):
-    paths = [root / name for name in ('sources.json', 'config.seed',
+    paths = [root / name for name in ('sources.json', 'config.seed', 'config/diagnostic-tracing.config',
                                       'zerotier-config.openwrt.js')]
     variant = root / 'build-variant.json'
     if variant.is_file():
