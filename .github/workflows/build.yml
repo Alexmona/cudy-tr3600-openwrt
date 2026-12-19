@@ -70,6 +70,7 @@ jobs:
       - name: Checkout reviewed public recipe
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          ref: b358d1931083eb6282631a54b9528d3f781e559a
           persist-credentials: false
       - name: Prepare Linux compiler environment
         run: bash scripts/environment.sh
@@ -128,6 +129,7 @@ jobs:
       - name: Checkout reviewed public recipe
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          ref: b358d1931083eb6282631a54b9528d3f781e559a
           persist-credentials: false
       - name: Prepare Linux compiler environment
         run: bash scripts/environment.sh
@@ -183,6 +185,7 @@ jobs:
       - name: Checkout reviewed public recipe
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          ref: b358d1931083eb6282631a54b9528d3f781e559a
           persist-credentials: false
       - name: Prepare Linux compiler environment
         run: bash scripts/environment.sh
