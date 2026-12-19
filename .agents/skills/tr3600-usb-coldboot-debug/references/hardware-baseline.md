@@ -143,3 +143,24 @@ Candidate from Actions run 50450884106:
 6. Does a port status change interrupt occur on the failing cold boot?
 7. Does early boot timing/order differ from post-boot replug recovery?
 8. Which differences are causal rather than merely correlated?
+
+
+## Additional archive received 2026-12-19 — timestamp discrepancy unresolved
+
+Archive filename: `tr3600-usb-state-20260811-063304.tar.gz`.
+
+Reported archive capture timestamp: `2026-08-11T06:33:04 UTC`. This predates the date on which the archive was supplied in the conversation (2026-12-19). Do not silently treat the filename or embedded timestamp as a December 2026 capture. Possible explanations include an older test archive or an incorrect router clock; neither is established. Confirm with the user before using this archive in a chronological sequence.
+
+Reported contents:
+- Firmware: OpenWrt 25.12-SNAPSHOT, revision `r0-046aec0`.
+- Kernel: Linux 6.12.94.
+- `lsusb`: only USB2 and USB3 root hubs; no F50 VID:PID `19d2:1353`.
+- No F50 CDC-ECM interface / `eth2`.
+- xHCI debugfs port state: `Powered Not-connected Disabled Link:RxDetect`.
+- Boot log reports `vbus` and `vusb33` supplies not found and dummy regulators used.
+- `/proc/config.gz` unavailable.
+- Tracing capability file empty in this capture. Because the collector only inspected existing tracefs/debugfs tracing paths and did not mount tracefs, this does not establish that tracing is disabled.
+- Dummy-regulator messages do not establish physical VBUS voltage.
+- The captured port state establishes the observed post-boot state, not the cause of missing connection detection.
+
+Classification: observed archive contents, subject to timestamp/provenance confirmation. Root cause remains unconfirmed.
