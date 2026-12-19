@@ -3,6 +3,7 @@
 import hashlib
 import json
 import shutil
+import subprocess
 import tarfile
 from pathlib import Path
 
@@ -23,6 +24,19 @@ else:
                          (SRC / 'feeds/packages/lang/rust/Makefile', 'rust-host.Makefile'),
                          (ROOT / 'patches/cudy-tr3600-v1-fixes.patch', 'hardware-fixes.patch')):
         shutil.copyfile(origin, OUT / name)
+    # Preserve the actual merged Linux kernel config for diagnostic builds.
+    diagnostics = ROOT / 'diagnostics'
+    diagnostics.mkdir(exist_ok=True)
+    subprocess.run(['python3', str(ROOT / 'scripts/verify-kernel-tracing-config.py'),
+                    '--root', str(ROOT), '--output', str(diagnostics)], check=True)
+    for name in ('build-variant.json',):
+        source = ROOT / name
+        if source.is_file():
+            shutil.copyfile(source, OUT / name)
+    for name in ('kernel-tracing-verification.json', 'kernel.config'):
+        source = diagnostics / name
+        if source.is_file():
+            shutil.copyfile(source, OUT / name)
     with tarfile.open(OUT / 'same-build-packages.tar.gz', 'w:gz', compresslevel=1) as archive:
         for base in (SRC / 'bin/packages', TARGET / 'packages'):
             if base.exists():
