@@ -40,7 +40,7 @@ permissions:
 jobs:
   staged-build:
     name: Run staged firmware build from experimental branch
-    uses: Alexmona/cudy-tr3600-openwrt/.github/workflows/build.yml@test/tr3600-usb3-autoload-ab
+    uses: Alexmona/cudy-tr3600-openwrt/.github/workflows/build.yml@diagnostic/tr3600-usb-tracing
     with:
       start_stage: ${{ inputs.start_stage }}
       resume_release: ${{ inputs.resume_release }}
