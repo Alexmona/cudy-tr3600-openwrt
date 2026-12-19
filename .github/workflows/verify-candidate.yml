@@ -43,7 +43,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 180
     steps:
-      - name: Checkout public verification recipe
+      - name: Checkout pinned build and verification environment
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: f634c7ff537c1c282c129dde6fbd87c6dd4e438e
@@ -51,13 +51,26 @@ jobs:
       - name: Prepare verifier environment (no compilation)
         run: bash scripts/environment.sh
       - name: Record USB3 A/B variant in the build fingerprint
-        run: printf '{"usb3_variant":"%s"}\n' '${{ inputs.usb3_variant }}' > build-variant.json
+        run: printf '{"usb3_variant":"%s"}\\n' '${{ inputs.usb3_variant }}' > build-variant.json
       - name: Restore already compiled tree without invoking make
         env:
           GH_TOKEN: ${{ github.token }}
           CHECKPOINT_KEY: ${{ secrets.TR3600_CHECKPOINT_KEY_V1 }}
           CHECKPOINT_TAG: ${{ inputs.checkpoint_tag }}
         run: python3 -u scripts/release_checkpoint.py restore "$CHECKPOINT_TAG" verify
+      - name: Checkout requested validation source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ inputs.source_ref }}
+          path: validation-source
+          persist-credentials: false
+      - name: Install validation-only verifier from source_ref
+        run: |
+          set -euo pipefail
+          test -s validation-source/scripts/verify.py
+          cp validation-source/scripts/verify.py scripts/verify.py
+          grep -q 'preserving hardware EFUSE auto-load' scripts/verify.py
+          echo "Using verifier from ${{ inputs.source_ref }}"
       - name: Validate image contents and privacy independently
         id: image
         continue-on-error: true
@@ -83,7 +96,7 @@ jobs:
           SOURCE_OUTCOME: ${{ steps.regressions.outcome }}
         run: |
           mkdir -p validation-reports
-          python3 -c 'import os,json,pathlib; pathlib.Path("validation-reports/validation-status.json").write_text(json.dumps({"image":os.environ["IMAGE_OUTCOME"],"source_tests":os.environ["SOURCE_OUTCOME"],"physical_wed_verified":False,"flashed":False},indent=2)+"\n")'
+          python3 -c 'import os,json,pathlib; pathlib.Path("validation-reports/validation-status.json").write_text(json.dumps({"image":os.environ["IMAGE_OUTCOME"],"source_tests":os.environ["SOURCE_OUTCOME"],"physical_wed_verified":False,"flashed":False},indent=2)+"\\n")'
           python3 scripts/release_outputs.py "$CANDIDATE_RELEASE" validation-reports --reports
           if test "$IMAGE_OUTCOME" = success; then
             python3 scripts/release_outputs.py "$CANDIDATE_RELEASE" artifacts --reports
