@@ -51,16 +51,19 @@ def main():
     # Only consider a real kernel config, not OpenWrt's top-level .config.
     candidates = [p for p in candidates if p.is_file() and
                   "CONFIG_USB_XHCI_HCD=y" in p.read_text(errors="replace")]
+    variant_file = root / "build-variant.json"
+    variant = json.loads(variant_file.read_text()) if variant_file.is_file() else {}
+    profile = variant.get("build_profile", "production")
     report = {
-        "profile": "diagnostic",
+        "profile": profile,
         "kernel_config_candidates": [str(p.relative_to(root)) for p in candidates],
         "selected_kernel_config": None,
-        "status": "missing_or_ambiguous",
+        "status": "not_applicable" if profile != "diagnostic" else "missing_or_ambiguous",
         "options": {},
         "missing_required": list(REQUIRED),
         "note": "This is the final Linux kernel .config, not the OpenWrt top-level .config.",
     }
-    if len(candidates) == 1:
+    if profile == "diagnostic" and len(candidates) == 1:
         source = candidates[0]
         raw = source.read_text(errors="replace")
         options = {key: value(raw, key) for key in OBSERVE}
