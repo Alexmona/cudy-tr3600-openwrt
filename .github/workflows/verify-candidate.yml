@@ -50,14 +50,14 @@ jobs:
           persist-credentials: false
       - name: Prepare verifier environment (no compilation)
         run: bash scripts/environment.sh
-      - name: Record USB3 A/B variant in the build fingerprint
-        run: printf '{"usb3_variant":"%s"}\\n' '${{ inputs.usb3_variant }}' > build-variant.json
       - name: Restore already compiled tree without invoking make
         env:
           GH_TOKEN: ${{ github.token }}
           CHECKPOINT_KEY: ${{ secrets.TR3600_CHECKPOINT_KEY_V1 }}
           CHECKPOINT_TAG: ${{ inputs.checkpoint_tag }}
         run: python3 -u scripts/release_checkpoint.py restore "$CHECKPOINT_TAG" verify
+      - name: Record USB3 A/B variant after checkpoint restoration
+        run: printf '{"usb3_variant":"%s"}\\n' '${{ inputs.usb3_variant }}' > build-variant.json
       - name: Checkout requested validation source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
