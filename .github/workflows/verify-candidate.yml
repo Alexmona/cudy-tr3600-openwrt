@@ -51,7 +51,7 @@ jobs:
       - name: Prepare verifier environment (no compilation)
         run: bash scripts/environment.sh
       - name: Record USB3 A/B variant in the build fingerprint
-        run: printf '{"usb3_variant":"%s"}\\n' '${{ inputs.usb3_variant }}' > build-variant.json
+        run: printf '{"usb3_variant":"%s"}\n' '${{ inputs.usb3_variant }}' > build-variant.json
       - name: Restore already compiled tree without invoking make
         env:
           GH_TOKEN: ${{ github.token }}
@@ -96,7 +96,7 @@ jobs:
           SOURCE_OUTCOME: ${{ steps.regressions.outcome }}
         run: |
           mkdir -p validation-reports
-          python3 -c 'import os,json,pathlib; pathlib.Path("validation-reports/validation-status.json").write_text(json.dumps({"image":os.environ["IMAGE_OUTCOME"],"source_tests":os.environ["SOURCE_OUTCOME"],"physical_wed_verified":False,"flashed":False},indent=2)+"\\n")'
+          python3 -c 'import os,json,pathlib; pathlib.Path("validation-reports/validation-status.json").write_text(json.dumps({"image":os.environ["IMAGE_OUTCOME"],"source_tests":os.environ["SOURCE_OUTCOME"],"physical_wed_verified":False,"flashed":False},indent=2)+"\n")'
           python3 scripts/release_outputs.py "$CANDIDATE_RELEASE" validation-reports --reports
           if test "$IMAGE_OUTCOME" = success; then
             python3 scripts/release_outputs.py "$CANDIDATE_RELEASE" artifacts --reports
