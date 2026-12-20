@@ -341,3 +341,18 @@ For any failed workflow, report in this order:
 7. Whether rerun is safe and why.
 8. Single next action that does not violate the no-build gate.
 
+
+
+## Simulation-review refinement: reproduce checkpoint fingerprints exactly
+
+A checkpoint restore is not safe merely because the source commit appears close to the original. The restore recipe is computed from a specific set of file contents. Before restore, inspect `scripts/checkpoint.py` and enumerate every path included by `recipe()`, including conditional files such as `build-variant.json`.
+
+For an inspection-only workflow:
+1. Identify the checkpoint's original source commit and build inputs.
+2. Recreate every fingerprinted input byte-for-byte before calling restore. For example, if the build wrote `build-variant.json`, the inspection workflow must write the same JSON values (USB3 variant and build profile) before restore.
+3. Compare the effective recipe inputs against the checkpoint manifest where possible. Report missing files and hash differences explicitly.
+4. Do not use `--refresh-target` to bypass a mismatch for forensic inspection; that changes the meaning of the checkpoint and is explicitly disallowed for `verify` stage restore.
+5. Run a cheap preflight before installing a full compiler environment. If the restore contract can be checked with the existing Python/GitHub CLI dependencies, do so before expensive runner setup. Do not run broad SDK removal/package installation when the checkpoint is already known to be incompatible.
+6. Only after the recipe matches should the workflow install any dependencies genuinely required for authenticated download/decryption and inspection.
+
+A workflow that restores the right checkpoint tag but omits a fingerprinted variant/configuration file is not a valid recovery attempt. Classify it as a workflow-recipe mismatch, not checkpoint corruption.
