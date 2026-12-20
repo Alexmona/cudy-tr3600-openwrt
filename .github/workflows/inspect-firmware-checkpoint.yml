@@ -1,0 +1,88 @@
+name: Inspect preserved TR3600 firmware checkpoint (no build)
+on:
+  push:
+    branches:
+      - recovery/inspect-checkpoint-50488044054
+permissions:
+  contents: write
+env:
+  GH_REPO: ${{ github.repository }}
+jobs:
+  inspect:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout inspection recipe
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Prepare checkpoint restore environment
+        run: bash scripts/environment.sh
+      - name: Restore existing encrypted compiler checkpoint (no compilation)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKPOINT_KEY: ${{ secrets.TR3600_CHECKPOINT_KEY_V1 }}
+          CHECKPOINT_TAG: checkpoint-50488044054-1-firmware
+        run: python3 -u scripts/release_checkpoint.py restore "$CHECKPOINT_TAG" verify
+      - name: Inspect all configuration candidates without xHCI filtering
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_RELEASE: candidate-50488044054-1
+        run: |
+          set -euo pipefail
+          mkdir -p validation-reports/kernel-configs
+          python3 - <<'PY'
+          import hashlib, json, pathlib, shutil
+          root = pathlib.Path("openwrt")
+          report = {
+              "checkpoint": "checkpoint-50488044054-1-firmware",
+              "candidate": "candidate-50488044054-1",
+              "mode": "inspection-only; no make or compilation invoked",
+              "search_root": str(root / "build_dir"),
+              "kernel_configs": [],
+              "all_configs": [],
+              "errors": []
+          }
+          build = root / "build_dir"
+          if not build.exists():
+              report["errors"].append("openwrt/build_dir does not exist after checkpoint restore")
+          else:
+              for p in sorted(build.rglob(".config")):
+                  if not p.is_file():
+                      continue
+                  data = p.read_bytes()
+                  digest = hashlib.sha256(data).hexdigest()
+                  rel = str(p)
+                  text = data.decode("utf-8", errors="replace")
+                  vals = {}
+                  keys = [
+                      "CONFIG_USB_XHCI_HCD", "CONFIG_USB_XHCI_MTK",
+                      "CONFIG_PHY_MTK_TPHY", "CONFIG_DEBUG_FS",
+                      "CONFIG_KALLSYMS", "CONFIG_TRACING",
+                      "CONFIG_TRACEPOINTS", "CONFIG_FTRACE",
+                      "CONFIG_FUNCTION_TRACER", "CONFIG_FUNCTION_GRAPH_TRACER",
+                      "CONFIG_DYNAMIC_FTRACE", "CONFIG_DYNAMIC_DEBUG",
+                      "CONFIG_BOOTTIME_TRACING", "CONFIG_BOOT_CONFIG",
+                      "CONFIG_BOOT_CONFIG_EMBED", "CONFIG_BOOT_CONFIG_EMBED_FILE"
+                  ]
+                  lines = {}
+                  for line in text.splitlines():
+                      if line.startswith("CONFIG_") and "=" in line:
+                          k, v = line.split("=", 1)
+                          lines[k] = v
+                      elif line.startswith("# CONFIG_") and line.endswith(" is not set"):
+                          lines[line[2:-11]] = "n"
+                  vals = {k: lines.get(k, "unset") for k in keys}
+                  item = {"path": rel, "size": len(data), "sha256": digest, "options": vals}
+                  report["all_configs"].append(item)
+                  if "/linux-" in rel or "/linux/" in rel or "linux-" in p.parent.name:
+                      report["kernel_configs"].append(item)
+                      dst = pathlib.Path("validation-reports/kernel-configs") / (str(len(report["kernel_configs"])).zfill(2) + "-" + p.parent.name + ".config")
+                      shutil.copy2(p, dst)
+          pathlib.Path("validation-reports/checkpoint-kernel-config-inspection.json").write_text(
+              json.dumps(report, indent=2, sort_keys=True) + "\n"
+          )
+          print(json.dumps(report, indent=2))
+          PY
+          python3 scripts/release_outputs.py "$CANDIDATE_RELEASE" validation-reports --reports
