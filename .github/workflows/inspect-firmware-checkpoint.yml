@@ -17,7 +17,35 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Prepare checkpoint restore environment
+      - name: Recreate exact original build fingerprint inputs
+        run: |
+          printf '{"usb3_variant":"baseline","build_profile":"diagnostic"}\\n' > build-variant.json
+          cat build-variant.json
+      - name: Preflight checkpoint recipe before expensive environment setup
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKPOINT_TAG: checkpoint-50488044054-1-firmware
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/checkpoint-preflight"
+          gh release download "$CHECKPOINT_TAG" --repo "$GH_REPO" --pattern checkpoint.json --dir "$RUNNER_TEMP/checkpoint-preflight"
+          python3 - <<'PY'
+          import json, pathlib, sys
+          from scripts.checkpoint import recipe, ROOT
+          manifest = json.loads((pathlib.Path(__import__('os').environ['RUNNER_TEMP']) / 'checkpoint-preflight' / 'checkpoint.json').read_text())
+          expected = manifest['recipe']
+          actual = recipe(ROOT)
+          missing = sorted(set(expected) - set(actual))
+          unexpected = sorted(set(actual) - set(expected))
+          changed = sorted(k for k in set(expected) & set(actual) if expected[k] != actual[k])
+          report = {'checkpoint_source_commit': manifest.get('source_commit'), 'expected_inputs': len(expected), 'actual_inputs': len(actual), 'missing': missing, 'unexpected': unexpected, 'hash_mismatches': changed}
+          print(json.dumps(report, indent=2))
+          if missing or unexpected or changed:
+              print('STOP: checkpoint recipe mismatch; do not restore or run environment setup', file=sys.stderr)
+              raise SystemExit(2)
+          print('PASS: exact checkpoint recipe match')
+          PY
+      - name: Prepare checkpoint restore environment (only after preflight passes)
         run: bash scripts/environment.sh
       - name: Restore existing encrypted compiler checkpoint (no compilation)
         env:
@@ -48,41 +76,39 @@ jobs:
           if not build.exists():
               report["errors"].append("openwrt/build_dir does not exist after checkpoint restore")
           else:
+              keys = [
+                  "CONFIG_USB_XHCI_HCD", "CONFIG_USB_XHCI_MTK",
+                  "CONFIG_PHY_MTK_TPHY", "CONFIG_DEBUG_FS",
+                  "CONFIG_KALLSYMS", "CONFIG_TRACING", "CONFIG_TRACEPOINTS",
+                  "CONFIG_FTRACE", "CONFIG_FUNCTION_TRACER",
+                  "CONFIG_FUNCTION_GRAPH_TRACER", "CONFIG_DYNAMIC_FTRACE",
+                  "CONFIG_DYNAMIC_DEBUG", "CONFIG_BOOTTIME_TRACING",
+                  "CONFIG_BOOT_CONFIG", "CONFIG_BOOT_CONFIG_EMBED",
+                  "CONFIG_BOOT_CONFIG_EMBED_FILE"
+              ]
               for p in sorted(build.rglob(".config")):
                   if not p.is_file():
                       continue
                   data = p.read_bytes()
                   digest = hashlib.sha256(data).hexdigest()
-                  rel = str(p)
-                  text = data.decode("utf-8", errors="replace")
-                  vals = {}
-                  keys = [
-                      "CONFIG_USB_XHCI_HCD", "CONFIG_USB_XHCI_MTK",
-                      "CONFIG_PHY_MTK_TPHY", "CONFIG_DEBUG_FS",
-                      "CONFIG_KALLSYMS", "CONFIG_TRACING",
-                      "CONFIG_TRACEPOINTS", "CONFIG_FTRACE",
-                      "CONFIG_FUNCTION_TRACER", "CONFIG_FUNCTION_GRAPH_TRACER",
-                      "CONFIG_DYNAMIC_FTRACE", "CONFIG_DYNAMIC_DEBUG",
-                      "CONFIG_BOOTTIME_TRACING", "CONFIG_BOOT_CONFIG",
-                      "CONFIG_BOOT_CONFIG_EMBED", "CONFIG_BOOT_CONFIG_EMBED_FILE"
-                  ]
+                  raw = data.decode("utf-8", errors="replace")
                   lines = {}
-                  for line in text.splitlines():
+                  for line in raw.splitlines():
                       if line.startswith("CONFIG_") and "=" in line:
                           k, v = line.split("=", 1)
                           lines[k] = v
                       elif line.startswith("# CONFIG_") and line.endswith(" is not set"):
                           lines[line[2:-11]] = "n"
-                  vals = {k: lines.get(k, "unset") for k in keys}
-                  item = {"path": rel, "size": len(data), "sha256": digest, "options": vals}
+                  options = {k: lines.get(k, "unset") for k in keys}
+                  item = {"path": str(p), "size": len(data), "sha256": digest, "options": options}
                   report["all_configs"].append(item)
-                  if "/linux-" in rel or "/linux/" in rel or "linux-" in p.parent.name:
+                  parts = p.parts
+                  is_kernel = any(part == "linux" or part.startswith("linux-") for part in parts)
+                  if is_kernel:
                       report["kernel_configs"].append(item)
                       dst = pathlib.Path("validation-reports/kernel-configs") / (str(len(report["kernel_configs"])).zfill(2) + "-" + p.parent.name + ".config")
                       shutil.copy2(p, dst)
-          pathlib.Path("validation-reports/checkpoint-kernel-config-inspection.json").write_text(
-              json.dumps(report, indent=2, sort_keys=True) + "\n"
-          )
+          pathlib.Path("validation-reports/checkpoint-kernel-config-inspection.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\\n")
           print(json.dumps(report, indent=2))
           PY
           python3 scripts/release_outputs.py "$CANDIDATE_RELEASE" validation-reports --reports
