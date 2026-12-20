@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - name: Recreate exact original build fingerprint inputs
         run: |
-          printf '{"usb3_variant":"baseline","build_profile":"diagnostic"}\\n' > build-variant.json
+          printf '{"usb3_variant":"%s","build_profile":"%s"}\n' 'baseline' 'diagnostic' > build-variant.json
           cat build-variant.json
       - name: Preflight checkpoint recipe before expensive environment setup
         env:
