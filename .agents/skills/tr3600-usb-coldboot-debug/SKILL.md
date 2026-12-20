@@ -216,3 +216,128 @@ Record every trial, including failures. One successful boot is not confirmation.
 ## First task when invoked
 
 Do not immediately write a patch. Read the baseline, ledger and protocol; inspect pinned source/DTS/config/patches; establish actual tracing capability; produce a gap report; then recommend one read-only experiment. If a required gate is blocked, address the blocker first.
+
+
+## Efficiency and failure-prevention protocol (mandatory)
+
+Read `references/workflow-reliability.md` before any repository, CI, build, checkpoint, verifier or release operation. Apply its priority order. This protocol exists because investigation time was previously lost to avoidable workflow and evidence-management failures.
+
+### Priority 0 — Protect the investigation from false progress
+
+1. **No build while a previous failure is unexplained.** A failed build/validation workflow must be classified to its exact failing step and root cause before any new firmware build is started. Inspection-only workflows are allowed only when they do not invoke compilation, alter firmware artifacts, or mutate the active build branch.
+2. **No hardware action from an unverified artifact.** Never recommend flashing based on compilation success, artifact existence, candidate publication, or a static verifier result alone.
+3. **No unverified claims from missing evidence.** Missing files, empty output, zero discovered configs, absent events and failed downloads are states to investigate—not proof of disabled features, failed hardware, or absent runtime behavior.
+4. **Preserve the failed state first.** Before retrying, rerunning, replugging, editing or cleaning anything, capture the failing job logs, run metadata, commit/ref, workflow file, inputs, checkpoint identity and available artifacts.
+5. **One active source of truth per investigation.** Explicitly name the branch, commit SHA, workflow run ID, candidate/checkpoint tag and skill commit. Do not mix results from similarly named runs.
+
+### Priority 1 — Triage failures by pipeline stage
+
+For every Actions run, classify independently:
+- workflow trigger/queue and permissions;
+- runner/environment setup;
+- source checkout and exact ref;
+- toolchain/compiler preparation;
+- checkpoint creation/restore and fingerprint verification;
+- firmware compilation;
+- artifact preservation/publication;
+- independent validation;
+- hardware validation.
+
+Report the first failing step, its direct error, upstream successful stages, downstream stages not reached, and what the failure does **not** establish. Never call a verifier failure a firmware compilation failure. Never call a checkpoint restore failure a source/build failure unless logs prove that.
+
+### Priority 2 — Validate the validator before trusting it
+
+For every verifier:
+1. Read the verifier source and the exact workflow invocation.
+2. Enumerate its assumptions: paths/globs, file names, config syntax, expected values, build layout, environment variables and exit codes.
+3. Test it against a known-good fixture, a known-bad fixture, and realistic variants (for example built-in `=y`, modular `=m`, unset and missing config).
+4. Separate **discovery** from **content validation**. First find candidate files robustly; then parse and validate their contents. Do not filter candidate discovery using a property that the validator itself is meant to test.
+5. Emit diagnostic inventory even on failure: searched roots, glob/pattern, candidate paths, rejected candidates and rejection reasons.
+6. Treat zero or multiple candidates as an actionable diagnostic with explicit paths and context, not as an opaque “missing/ambiguous” result.
+7. Preserve the exact final Linux `.config` and its hash before running later validation steps.
+
+A verifier change must be independently tested without compiling firmware. Do not trigger a firmware build merely to test a Python path-discovery or config-parsing fix.
+
+### Priority 3 — Make checkpoint recovery deterministic
+
+Before restore, compare checkpoint metadata with the intended workflow recipe:
+- checkpoint tag and originating run;
+- source commit/ref;
+- build stage and profile;
+- configuration/overlay fingerprint;
+- relevant workflow/script versions;
+- toolchain identity and expected restore destination.
+
+Do not edit build scripts, workflow inputs, overlays or fingerprinted files and then attempt to restore an old checkpoint unless the restore contract explicitly permits it. If the fingerprint differs, stop and explain the exact mismatch; do not repeatedly retry the same incompatible checkpoint.
+
+Use a dedicated inspection-only workflow for forensic recovery when appropriate. It must:
+- have an explicit name and purpose;
+- pin the checkpoint tag and source ref;
+- avoid all `make`/compile/firmware-build commands;
+- restore and verify without mutating the original checkpoint;
+- enumerate all candidate config files before filtering;
+- save raw diagnostic output and machine-readable report;
+- preserve discovered final configs and hashes;
+- publish reports separately from firmware assets where possible;
+- return a clear result for zero, one or multiple configs;
+- never flash or change router/bootloader/partition state.
+
+### Priority 4 — Improve artifact and evidence observability
+
+Every candidate/build record should include:
+- source commit SHA and branch/ref;
+- workflow file revision and run/job IDs;
+- build profile and all variant inputs;
+- checkpoint tag and fingerprint;
+- final Linux `.config` path, hash and preserved copy;
+- image filename and SHA-256;
+- verifier version/hash and full report;
+- compiler/build, preservation, publication and validation status as separate fields.
+
+Do not rely on a release asset existing as proof that all checks passed. Record whether an asset was built, preserved, published, independently verified, and hardware tested.
+
+### Priority 5 — Use a bounded investigation loop
+
+For each cycle, write a one-sentence decision question before running tools. Choose the smallest read-only or inspection-only action that can resolve it. Define:
+- expected outcomes for each branch;
+- what each outcome would establish;
+- stop condition;
+- next action for each outcome.
+
+Do not run multiple speculative edits or experiments in parallel when their results could become ambiguous. Do not repeat a failed command without changing a stated uncertainty. After each cycle, update the evidence ledger and gate status before proceeding.
+
+### Priority 6 — Repository and workflow hygiene
+
+- Keep investigation-skill changes on the skill branch; keep firmware implementation changes on the appropriate firmware branch.
+- Use a dedicated branch for forensic workflow changes. Do not modify an active build branch or workflow while its run is active.
+- Before committing, inspect the exact diff and ensure it contains only intended files.
+- After committing, verify commit SHA, branch, changed paths and workflow trigger behavior.
+- A push-triggered workflow can start simply because a workflow file was added/changed on a matching branch. State this explicitly; do not imply a manual dispatch occurred.
+- Never rerun a workflow until the failure cause and rerun safety are understood.
+- Avoid workflows that publish into or overwrite an existing candidate release unless that publication target is explicit and the operation is safe/idempotent.
+
+### Mandatory preflight before any build
+
+A firmware build is blocked unless all are true:
+- Previous failed run has an evidence-backed root cause and corrective action.
+- Relevant verifier has passed independent fixture tests.
+- Checkpoint compatibility and build fingerprint are established.
+- Exact branch/ref/commit and all build inputs are frozen.
+- Expected outputs and preservation destinations are known.
+- The run cannot silently flash hardware or alter bootloader/partition state.
+- User authorization for the build action is explicit.
+
+If any item is false or unknown, do not build. Report the blocker and perform only a bounded read-only investigation.
+
+### Required failure report format
+
+For any failed workflow, report in this order:
+1. Run ID, branch, commit and workflow.
+2. Failed job/step and exact error.
+3. Pipeline stages that succeeded.
+4. Pipeline stages not reached.
+5. Proven root cause versus unresolved contributing factors.
+6. Evidence inspected and evidence still missing.
+7. Whether rerun is safe and why.
+8. Single next action that does not violate the no-build gate.
+
